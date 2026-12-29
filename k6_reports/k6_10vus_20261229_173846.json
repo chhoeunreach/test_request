@@ -1,0 +1,24 @@
+{
+  "timestamp": "2026-12-29T10:39:08.219Z",
+  "target": "https://fexretail.com",
+  "mode": "crawl",
+  "max_vus": 10,
+  "duration_stage": "30s",
+  "total_requests": 1,
+  "rps": 0.05,
+  "error_rate_pct": 100,
+  "blocked_403_429": 0,
+  "server_5xx": 0,
+  "network_or_timeout": 0,
+  "cdn_cache_hit_pct": 0,
+  "latency_ms": {
+    "min": 0,
+    "avg": 0,
+    "med": 0,
+    "p95": 0,
+    "max": 0
+  },
+  "origin_avg_ms": 0,
+  "cached_avg_ms": 0,
+  "pages": {}
+}

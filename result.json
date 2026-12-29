@@ -1,0 +1,24 @@
+{
+  "target_url": "https://rvstechsolution.com/",
+  "method": "GET",
+  "total_target": 500,
+  "completed": 500,
+  "concurrency": 20,
+  "ramp_up_s": 2.0,
+  "duration_s": 23.82,
+  "throughput_rps": 20.99,
+  "data_received_mb": 88.12,
+  "errors_total": 0,
+  "errors_breakdown": {},
+  "status_codes": {
+    "200": 500
+  },
+  "latency_ms": {
+    "min": 118.7,
+    "avg": 259.4,
+    "p50": 203.7,
+    "p95": 550.3,
+    "p99": 906.2,
+    "max": 1207.7
+  }
+}
