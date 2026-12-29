@@ -122,6 +122,28 @@ def build_command(cfg: dict) -> list[str]:
             cmd.append("--ai")
         return cmd
 
+    if engine in ("attack", "hack", "thread", "login", "ramp", "ratelimit"):
+        cmd = [
+            sys.executable,
+            str(BASE_DIR / "attack_suite.py"),
+            "--scenario", engine,
+            "--url", url,
+            "--concurrency", str(vus),
+            "--duration", duration,
+            "--path", path,
+        ]
+        if engine == "login":
+            cmd += ["--login-path", path if path != "/" else "/login"]
+        if engine == "ramp":
+            # VUs field becomes the ramp ceiling; step to it in ~10 stages
+            cmd += ["--ramp-max", str(vus), "--ramp-step", str(max(1, vus // 10))]
+        if engine == "ratelimit":
+            # VUs field becomes the expected request limit; send ~1.5x to prove throttling
+            cmd += ["--expected-limit", str(vus), "--send-count", str(max(20, int(vus * 1.5)))]
+        if not no_ai:
+            cmd.append("--ai")
+        return cmd
+
     raise ValueError(f"Unknown engine: {engine}")
 
 
@@ -224,52 +246,123 @@ button:disabled{opacity:.5;cursor:default}
 .badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;margin-left:8px}
 .badge.idle{background:#30363d;color:var(--dim)}.badge.run{background:#1f6feb33;color:var(--acc)}
 </style></head><body>
-<h1>AI Load &amp; Stress Test Control Center <span id="badge" class="badge idle">IDLE</span></h1>
-<div class="sub">Authorized Sandbox Testing &bull; Engines: k6_pro.js, max_load_test.py, shadow_users.py &bull; AI: LM Studio</div>
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+  <div>
+    <h1><span data-i18n="title">AI Load &amp; Stress Test Control Center</span> <span id="badge" class="badge idle" data-i18n="idle">IDLE</span></h1>
+    <div class="sub" data-i18n="subtitle">Authorized Sandbox Testing &bull; Engines: k6, max, shadow, attack, hack, thread, login &bull; AI: LM Studio</div>
+  </div>
+  <div>
+    <button class="sec" id="langBtn" onclick="toggleLang()">ខ្មែរ / EN</button>
+  </div>
+</div>
 
 <div class="grid">
   <div class="card">
-    <h2>AI Command (Natural Language)</h2>
+    <h2 data-i18n="ai_cmd_title">AI Command (Natural Language)</h2>
     <textarea id="aiPrompt" placeholder="e.g. Test http://127.0.0.1:8000 with 25 VUs for 30s using k6"></textarea>
     <div class="row">
-      <button class="sec" onclick="askAI()">Ask AI to Configure</button>
+      <button class="sec" onclick="askAI()" data-i18n="ask_ai_btn">Ask AI to Configure</button>
       <span id="aiStatus" style="font-size:12px;color:var(--dim)"></span>
     </div>
   </div>
 
   <div class="card">
-    <h2>Test Configuration</h2>
+    <h2 data-i18n="config_title">Test Configuration</h2>
     <div class="row" style="margin-top:0">
-      <div style="flex:1"><label>Engine</label>
-        <select id="engine"><option value="k6">k6 (k6_pro.js)</option><option value="max">Asyncio Max (max_load_test.py)</option><option value="shadow">Shadow Users (shadow_users.py)</option></select>
+      <div style="flex:1"><label data-i18n="engine_lbl">Engine</label>
+        <select id="engine"><option value="k6">k6 (k6_pro.js)</option><option value="max">Asyncio Max (max_load_test.py)</option><option value="shadow">Shadow Users (shadow_users.py)</option><optgroup label="Attack Suite (attack_suite.py)"><option value="attack">Attack — Spike/Burst Stress</option><option value="hack">Hack — Resilience / Fuzz</option><option value="thread">Thread — ThreadPool Load</option><option value="login">Login — Auth Endpoint Load</option><option value="ramp">Ramp — Capacity / Find Breaking Point</option><option value="ratelimit">Rate Limit — Verify DDoS Defense (429)</option></optgroup></select>
       </div>
-      <div style="flex:1"><label>Mode</label>
+      <div style="flex:1"><label data-i18n="mode_lbl">Mode</label>
         <select id="mode"><option value="crawl">crawl</option><option value="single">single</option></select>
       </div>
     </div>
-    <label>Target URL (Sandbox / Authorized)</label>
+    <label data-i18n="url_lbl">Target URL (Sandbox / Authorized)</label>
     <input id="url" value="http://127.0.0.1:8000">
     <div class="row" style="margin-top:4px">
-      <div style="flex:1"><label>VUs / Concurrency</label><input id="vus" type="number" value="10" min="1" max="500"></div>
-      <div style="flex:1"><label>Duration (k6)</label><input id="duration" value="30s"></div>
-      <div style="flex:1"><label>Path</label><input id="path" value="/"></div>
+      <div style="flex:1"><label data-i18n="vus_lbl">VUs / Concurrency</label><input id="vus" type="number" value="10" min="1" max="500"></div>
+      <div style="flex:1"><label data-i18n="dur_lbl">Duration (k6)</label><input id="duration" value="30s"></div>
+      <div style="flex:1"><label data-i18n="path_lbl">Path</label><input id="path" value="/"></div>
     </div>
     <div class="row">
-      <label style="display:flex;align-items:center;gap:6px;margin:0"><input id="noAi" type="checkbox" style="width:auto"> Skip AI Analysis</label>
+      <label style="display:flex;align-items:center;gap:6px;margin:0"><input id="noAi" type="checkbox" style="width:auto"> <span data-i18n="no_ai_lbl">Skip AI Analysis</span></label>
     </div>
     <div class="row">
-      <button id="startBtn" onclick="startTest()">&#9654; Start Test</button>
-      <button id="stopBtn" class="stop" onclick="stopTest()" disabled>&#9632; Stop</button>
+      <button id="startBtn" onclick="startTest()" data-i18n="start_btn">&#9654; Start Test</button>
+      <button id="stopBtn" class="stop" onclick="stopTest()" disabled data-i18n="stop_btn">&#9632; Stop</button>
     </div>
   </div>
 </div>
 
 <div class="card">
-  <h2>Live Terminal Output</h2>
+  <h2 data-i18n="log_title">Live Terminal Output</h2>
   <div class="log" id="log"></div>
 </div>
 
 <script>
+const I18N = {
+  en: {
+    title: 'AI Load & Stress Test Control Center',
+    subtitle: 'Authorized Sandbox Testing • Engines: k6, max, shadow, attack, hack, thread, login • AI: LM Studio',
+    idle: 'IDLE',
+    running: 'RUNNING',
+    ai_cmd_title: 'AI Command (Natural Language)',
+    ai_ph: 'e.g. Test http://127.0.0.1:8000 with 25 VUs for 30s using k6',
+    ask_ai_btn: 'Ask AI to Configure',
+    config_title: 'Test Configuration',
+    engine_lbl: 'Engine',
+    mode_lbl: 'Mode',
+    url_lbl: 'Target URL (Sandbox / Authorized)',
+    vus_lbl: 'VUs / Concurrency',
+    dur_lbl: 'Duration (k6)',
+    path_lbl: 'Path',
+    no_ai_lbl: 'Skip AI Analysis',
+    start_btn: '▶ Start Test',
+    stop_btn: '■ Stop',
+    log_title: 'Live Terminal Output',
+    thinking: 'Thinking...',
+    configured: 'Configured by AI!'
+  },
+  km: {
+    title: 'មជ្ឈមណ្ឌលគ្រប់គ្រង Load & Stress Test ដោយ AI',
+    subtitle: 'ការធ្វើតេស្តក្នុង Sandbox • ម៉ាស៊ីន: k6, max, shadow, attack, hack, thread, login • AI: LM Studio',
+    idle: 'រង់ចាំ',
+    running: 'កំពុងដំណើរការ',
+    ai_cmd_title: 'បញ្ជា AI (ភាសាធម្មតា)',
+    ai_ph: 'ឧ. តេស្ត http://127.0.0.1:8000 ជាមួយ 25 VUs រយៈពេល 30s ដោយប្រើ k6',
+    ask_ai_btn: 'ឱ្យ AI រៀបចំការកំណត់',
+    config_title: 'ការកំណត់ការធ្វើតេស្ត',
+    engine_lbl: 'ម៉ាស៊ីន (Engine)',
+    mode_lbl: 'ទម្រង់ (Mode)',
+    url_lbl: 'URL គោលដៅ (Sandbox / មានសិទ្ធិ)',
+    vus_lbl: 'ចំនួន VUs / Concurrency',
+    dur_lbl: 'រយៈពេល (k6)',
+    path_lbl: 'ផ្លូវ (Path)',
+    no_ai_lbl: 'រំលងការវិភាគដោយ AI',
+    start_btn: '▶ ចាប់ផ្តើមតេស្ត',
+    stop_btn: '■ បញ្ឈប់',
+    log_title: 'លទ្ធផល Terminal ផ្ទាល់',
+    thinking: 'កំពុងគិត...',
+    configured: 'AI បានរៀបចំរួចរាល់!'
+  }
+};
+let curLang = localStorage.getItem('lang') || 'en';
+function applyLang(){
+  const t = I18N[curLang] || I18N.en;
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const k = el.getAttribute('data-i18n');
+    if(t[k]) el.textContent = t[k];
+  });
+  document.getElementById('aiPrompt').placeholder = t.ai_ph;
+  const b = document.getElementById('badge');
+  b.textContent = b.classList.contains('run') ? t.running : t.idle;
+}
+function toggleLang(){
+  curLang = curLang === 'en' ? 'km' : 'en';
+  localStorage.setItem('lang', curLang);
+  applyLang();
+}
+applyLang();
+
 const logEl = document.getElementById('log');
 function addLog(t){
   const d = document.createElement('div');
@@ -420,7 +513,7 @@ def main():
     p.add_argument("--gui", action="store_true", help="Launch the Web GUI Control Center")
     p.add_argument("--port", type=int, default=8080, help="Port for Web GUI (default: 8080)")
     p.add_argument("--ai-prompt", default="", help="Natural language instruction for AI to configure & run")
-    p.add_argument("--engine", choices=["k6", "max", "shadow"], default="k6", help="Load test engine")
+    p.add_argument("--engine", choices=["k6", "max", "shadow", "attack", "hack", "thread", "login", "ramp", "ratelimit"], default="k6", help="Load test engine")
     p.add_argument("--url", default="http://127.0.0.1:8000", help="Target sandbox URL")
     p.add_argument("--vus", type=int, default=10, help="Virtual users / concurrency")
     p.add_argument("--duration", default="30s", help="Test duration (k6)")
